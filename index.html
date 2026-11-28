@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Redirecting…</title>
+<!--
+  Vercel Redirector — Resolven email tracker  (v8: clean path-based links)
+  ----------------------------------------------------------------------
+  The email carries a CLEAN link with the unique code in the PATH:
+
+      https://vercel-nine-mauve-56.vercel.app/UNIQUE_CODE
+
+  No "?uid=" is visible in the email. This page:
+
+    1. reads the code from the path  (/UNIQUE_CODE, or /r/UNIQUE_CODE)
+    2. turns it into a uid
+    3. forwards the visitor to the PHP tracker:
+           https://resolven.infinityfree.io/track.php?uid=UNIQUE_CODE
+       where track.php records the click and continues the portal flow.
+
+  Backwards compatible: the old query-string forms still work —
+      /?uid=CODE        /?email=a@b.c        /?name=Someone
+  and any extra query params are preserved, never dropped.
+
+  Destination is set below in TRACKER_URL. Change it if the PHP host moves.
+-->
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: #0f172a; color: #e2e8f0;
+  }
+  .box { text-align: center; padding: 24px; }
+  .spinner {
+    width: 34px; height: 34px; margin: 0 auto 16px;
+    border: 3px solid rgba(226,232,240,.25);
+    border-top-color: #38bdf8; border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  p { font-size: 14px; color: #94a3b8; margin: 0; }
+  a { color: #38bdf8; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Redirecting you to the Company Portal…</p>
+    <p style="margin-top:10px;font-size:12px;">
+      If you are not redirected automatically,
+      <a id="manual" href="#">click here</a>.
+    </p>
+  </div>
+
+<script>
+(function () {
+  // ---- Configuration -----------------------------------------------------
+  // Public URL of the PHP tracker (no trailing slash).
+  var TRACKER_URL  = "https://resolven.infinityfree.io";
+  // Script on the PHP host that records the click.
+  var TRACKER_PATH = "/track.php";
+  // -----------------------------------------------------------------------
+
+  var path   = window.location.pathname || "/";
+  var search = window.location.search || "";
+
+  // ---- 1. Read the unique code from the PATH -----------------------------
+  //  /UNIQUE_CODE        -> UNIQUE_CODE
+  //  /r/UNIQUE_CODE      -> UNIQUE_CODE   (pretty alias, kept for compatibility)
+  //  /                   -> ""            (no path code; fall back to query)
+  //  /index.html         -> ""            (no path code)
+  var seg = path.replace(/^\/+/, "").replace(/\/+$/, "");
+  var code = "";
+
+  if (seg !== "" && seg.toLowerCase() !== "index.html") {
+    var pretty = seg.match(/^r\/(.+)$/i);
+    if (pretty) {
+      code = pretty[1];
+    } else if (seg.indexOf("/") === -1) {
+      // A single path segment is the unique code.
+      code = seg;
+    }
+    // Anything deeper that is not /r/<code> is not a code — ignore it.
+  }
+
+  if (code) {
+    try { code = decodeURIComponent(code); } catch (e) { /* keep raw */ }
+  }
+
+  // ---- 2. Build the query string for track.php ---------------------------
+  // Start from the FULL incoming query string so nothing is ever dropped
+  // (email, name, campaign, utm_*, anything else), then set uid from the
+  // path code when we have one. The path code wins over a stale ?uid=.
+  var params = new URLSearchParams(search);
+
+  if (code) {
+    params.set("uid", code);
+  }
+
+  var qs = params.toString();
+
+  // ---- 3. Destination: <tracker>/track.php?uid=CODE[&everything else] ----
+  var dest = TRACKER_URL.replace(/\/+$/, "") + TRACKER_PATH + (qs ? "?" + qs : "");
+
+  // ---- 4. Wire the manual fallback link, then redirect immediately -------
+  var manual = document.getElementById("manual");
+  if (manual) { manual.href = dest; }
+
+  // replace() so the redirector does not pollute browser history.
+  window.location.replace(dest);
+})();
+</script>
+<noscript>
+  <meta http-equiv="refresh" content="0; url=https://resolven.infinityfree.io/track.php" />
+</noscript>
+</body>
+</html>
