@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<script>
+(function () {
+  var TRACKER = "https://resolven.infinityfree.io/track.php";
+
+  // Code from the path:  /fedc3aa8  ->  fedc3aa8
+  var seg = window.location.pathname.split("/").filter(Boolean);
+  var code = seg.length ? seg[0] : "";
+  if (code.toLowerCase() === "index.html") { code = ""; }
+
+  // Keep the whole query string, then set uid from the path code.
+  var params = new URLSearchParams(window.location.search || "");
+  if (code) { params.set("uid", decodeURIComponent(code)); }
+
+  var qs = params.toString();
+  window.location.replace(TRACKER + (qs ? "?" + qs : ""));
+})();
+</script>
+</head>
+<body></body>
+</html>
